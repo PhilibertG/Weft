@@ -9,6 +9,7 @@ encoding_rs = "0.8.35"
 fend-core = "1.5.8"
 freedesktop-desktop-entry = "0.7"
 keyvalues-parser = "0.2"
+liblzma = { version = "0.4.9", features = ["static"] }
 lnk = "0.6.4"
 nucleo-matcher = "0.3"
 plist = "1.11.1"

@@ -10,6 +10,7 @@ pub mod bundle;
 pub mod dmg;
 pub mod runtime;
 pub mod store;
+mod udif;
 
 use std::fs::File;
 use std::io;

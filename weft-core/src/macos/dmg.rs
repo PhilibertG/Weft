@@ -5,6 +5,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use super::udif;
+
 /// Ce fichier est-il une image disque macOS ? Signature `koly` dans les 512
 /// derniers octets, ou extension pour les images brutes qui n'en ont pas.
 pub fn is_dmg(file: &Path) -> bool {
@@ -21,12 +23,22 @@ pub fn is_dmg(file: &Path) -> bool {
 
 /// Extrait l'image dans `dest`.
 pub fn extract(dmg: &Path, dest: &Path) -> io::Result<()> {
+    // Le 7z d'Ubuntu 24.04 ne décompresse pas les images LZMA (Firefox…) :
+    // on lui prépare dans ce cas la partition décompressée.
+    let volume = dest.join("volume.img");
+    let source = if udif::unpack_lzma_volume(dmg, &volume)? { &volume } else { dmg };
+    let result = extract_7z(source, dest);
+    let _ = std::fs::remove_file(&volume);
+    result
+}
+
+fn extract_7z(source: &Path, dest: &Path) -> io::Result<()> {
     let out = Command::new("7z")
         .args(["x", "-y"])
         .arg(format!("-o{}", dest.display()))
         // Raccourci « glisser vers Applications » et métadonnées du Finder.
         .args(["-x!Applications", "-x!*/Applications", "-xr!*:com.apple.*"])
-        .arg(dmg)
+        .arg(source)
         // Image protégée par mot de passe : échec, jamais d'attente.
         .stdin(Stdio::null())
         .output()
