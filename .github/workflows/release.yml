@@ -33,7 +33,7 @@ jobs:
       - name: Installer cargo-deb
         run: cargo install cargo-deb --locked
 
-      - name: Build release (3 binaires)
+      - name: Build release (4 binaires)
         run: cargo build --release
 
       - name: Générer le .deb

@@ -49,6 +49,8 @@ pub enum UninstallSpec {
     /// App Windows installée par Weft : suppression totale du préfixe isolé
     /// (slug dans le store). Le plus net — tout nous appartient.
     WeftWindows(String),
+    /// App macOS installée par Weft (slug) : même suppression totale.
+    WeftMacos(String),
     /// Application Flatpak (identifiant, ex. `org.gimp.GIMP`) :
     /// `flatpak uninstall`, sans root pour les installs utilisateur.
     Flatpak(String),

@@ -1,4 +1,5 @@
 pub mod desktop;
+pub mod macos;
 pub mod steam;
 pub mod windows;
 

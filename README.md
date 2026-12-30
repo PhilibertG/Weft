@@ -38,6 +38,9 @@ Weft fournit deux composants :
   l'application apparaît dans le launcher comme n'importe quelle autre.
   Ni Wine, ni Proton, ni préfixe ne sont jamais mentionnés.
 
+En plus, à titre **expérimental**, les applications macOS livrées en `.dmg`
+s'installent de la même façon (voir [Applications macOS](#applications-macos-expérimental)).
+
 ## Fonctionnalités
 
 **Launcher**
@@ -120,8 +123,8 @@ puis :
 sudo apt install ./weft_*_amd64.deb
 ```
 
-Le paquet embarque les trois binaires (aucune toolchain Rust requise), le
-service de session, le profil AppArmor et le handler `.exe`/`.msi`.
+Le paquet embarque les quatre binaires (aucune toolchain Rust requise), le
+service de session, les profils AppArmor et le handler `.exe`/`.msi`/`.dmg`.
 
 Lancez ensuite **Weft** depuis la grille d'applications : un **assistant de
 premier lancement** configure ce qui relève de votre session — raccourci
@@ -161,6 +164,7 @@ L'indice `⌦ désinstaller` sur la ligne sélectionnée signale les application
 | Origine de l'app | Ce que fait Weft |
 |---|---|
 | Programme Windows installé par Weft | supprime l'application et son environnement isolé |
+| Application macOS installée par Weft | supprime l'application et son environnement isolé |
 | Application Flatpak | `flatpak uninstall` |
 | Jeu Steam | ouvre le dialogue de désinstallation du client Steam |
 | Paquet système (apt), AppImage… | **non pris en charge** |
@@ -198,6 +202,38 @@ Les jeux installés apparaissent dans le launcher comme tout le reste.
 > d'installation le propose automatiquement ; les logs de chaque app vont
 > dans son dossier, jamais à l'écran.
 
+### Applications macOS (expérimental)
+
+Double-cliquez un `.dmg` : l'application est extraite, installée dans son
+propre environnement et ajoutée au launcher. Le moteur est
+[Darling](https://www.darlinghq.org/), épinglé, vérifié (sha256) et utilisé
+sans droits root. Il est téléchargé à la première installation (~350 Mo, ~2 Go
+sur le disque).
+
+```bash
+weft-macos runtime status        # état du moteur
+weft-macos runtime fetch         # téléchargement explicite
+weft-macos install app.dmg       # installer ou mettre à jour
+weft-macos list                  # apps installées
+weft-macos run <app>             # lancer
+weft-macos remove <app>          # supprimer (environnement compris)
+```
+
+Limites :
+
+- beaucoup d'applications macOS ne fonctionnent pas, ou mal ; en cas d'échec,
+  voir `~/.local/share/weft/macos/apps/<app>/logs/launch.log`
+- les applications réservées aux Mac à puce Apple sont refusées à
+  l'installation : il faut une version Intel ou Universal
+- les `.dmg` qui contiennent un installeur `.pkg` ne sont pas pris en charge
+- PC x86-64 uniquement
+
+Darling ne conserve ses versions nightly que quelques jours. Pour chaque
+version épinglée (`PINNED_DARLING` dans `weft-core/src/macos/runtime.rs`), les
+archives `macho` et `host-x86_64` doivent être attachées à une release de ce
+dépôt portant le tag `darling-<version>`, marquée « pre-release » pour ne pas
+remplacer la dernière version de Weft.
+
 ## Configuration
 
 `~/.config/weft/config.toml`, créé commenté au premier lancement :
@@ -216,16 +252,18 @@ files = true  # recherche de fichiers (nécessite plocate)
 
 ## Architecture
 
-Workspace Rust, quatre crates :
+Workspace Rust, cinq crates :
 
 ```
 weft-core/        bibliothèque pure, sans dépendance UI
   sources/        scanners d'apps (.desktop, Steam, Windows Weft)
   providers/      répondent à la frappe (apps, calc, fichiers)
   windows/        moteur Windows (runtime, préfixes, install, icônes)
+  macos/          moteur macOS (Darling, .dmg, bundles, icônes)
 weft-launcher/    overlay GTK4/libadwaita + daemon
-weft-installer/   UI d'installation des programmes Windows
+weft-installer/   UI d'installation des programmes Windows et macOS
 weft-windows/     CLI du moteur Windows
+weft-macos/       CLI du moteur macOS
 ```
 
 Deux abstractions structurent le cœur : les **sources** (scan d'avance des
@@ -254,6 +292,7 @@ Fait :
 
 En cours / à venir :
 
+- [ ] **Monde macOS** (expérimental) : `.dmg` par double-clic via Darling
 - [ ] **Échecs connus** : détecter avant installation les programmes
   notoirement incompatibles (Office Click-to-Run, anticheat kernel…) et
   afficher un message honnête avec des alternatives, plutôt que de laisser

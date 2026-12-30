@@ -24,11 +24,12 @@ const DEFAULT_SHORTCUT_LABEL: &str = "Super + Entrée";
 
 const KEYBIND_ROOT: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings";
 
-const WINDOWS_MIMES: &[&str] = &[
+const INSTALLER_MIMES: &[&str] = &[
     "application/vnd.microsoft.portable-executable",
     "application/x-ms-dos-executable",
     "application/x-msdownload",
     "application/x-msi",
+    "application/x-apple-diskimage",
 ];
 
 /// Fichier-marqueur : sa présence signifie « premier lancement déjà fait ».
@@ -394,13 +395,13 @@ fn dconf_write(path: &str, value: &str) -> Result<(), String> {
 }
 
 // --------------------------------------------------------------------- //
-// Étape 3 : handler .exe/.msi                                           //
+// Étape 3 : handler .exe/.msi/.dmg                                      //
 // --------------------------------------------------------------------- //
 
 fn mime_step() -> gtk::Box {
     let step = step_row(
-        "Programmes Windows",
-        "Ouvrir un .exe ou .msi lancera l'installation via Weft.",
+        "Programmes Windows et macOS",
+        "Ouvrir un .exe, .msi ou .dmg lancera l'installation via Weft.",
         "Associer",
     );
     let (status, button) = (step.status.clone(), step.button.clone());
@@ -422,16 +423,20 @@ fn mime_step() -> gtk::Box {
 }
 
 fn mime_associated() -> bool {
-    Command::new("xdg-mime")
-        .args(["query", "default", WINDOWS_MIMES[0]])
-        .output()
-        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "weft-installer.desktop")
+    // Tous les types : une association faite avant l'arrivée des .dmg doit
+    // être proposée à nouveau.
+    INSTALLER_MIMES.iter().all(|mime| {
+        Command::new("xdg-mime")
+            .args(["query", "default", mime])
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "weft-installer.desktop")
+    })
 }
 
 fn associate_mimes() -> Result<(), String> {
     let mut cmd = Command::new("xdg-mime");
     cmd.args(["default", "weft-installer.desktop"]);
-    cmd.args(WINDOWS_MIMES);
+    cmd.args(INSTALLER_MIMES);
     let ok = cmd.status().is_ok_and(|s| s.success());
     if ok && mime_associated() {
         Ok(())

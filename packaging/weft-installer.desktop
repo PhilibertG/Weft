@@ -4,4 +4,4 @@ Name=Installer avec Weft
 NoDisplay=true
 Exec=/usr/bin/weft-installer %f
 Icon=system-software-install
-MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-apple-diskimage;

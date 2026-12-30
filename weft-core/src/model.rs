@@ -8,6 +8,7 @@ pub enum Source {
     Flatpak,
     Steam,
     Wine,
+    Darling,
 }
 
 /// An icon is either a themed name (resolved by the icon theme at render
@@ -28,6 +29,8 @@ pub enum LaunchSpec {
     /// App Windows installée par Weft, lancée via umu/Proton (brique 2).
     /// La string est le slug dans le store d'apps Windows.
     WindowsApp(String),
+    /// App macOS installée par Weft, lancée via Darling (slug).
+    MacosApp(String),
 }
 
 /// The unified app object. Every source maps into this and nothing else.

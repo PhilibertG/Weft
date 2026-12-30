@@ -13,7 +13,7 @@ impl Index {
     /// Construit l'index avec les sources par défaut du système réel.
     pub fn build() -> Self {
         use crate::sources::{
-            desktop::DesktopScanner, steam::SteamScanner, windows::WindowsAppsScanner,
+            desktop::DesktopScanner, macos::MacosAppsScanner, steam::SteamScanner, windows::WindowsAppsScanner,
         };
         let desktop = DesktopScanner::new();
         let steam = SteamScanner::new();
@@ -21,6 +21,10 @@ impl Index {
         let windows = WindowsAppsScanner::new();
         if let Some(w) = &windows {
             sources.push(w);
+        }
+        let macos = MacosAppsScanner::new();
+        if let Some(m) = &macos {
+            sources.push(m);
         }
         Self::from_sources(&sources)
     }

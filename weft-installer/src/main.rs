@@ -1,6 +1,6 @@
-//! UI d'installation d'un programme Windows (étape 2.2).
+//! UI d'installation d'un programme Windows ou macOS.
 //!
-//! `weft-installer <fichier.exe|.msi>` : fenêtre minimale qui suit la
+//! `weft-installer <fichier.exe|.msi|.dmg>` : fenêtre minimale qui suit la
 //! progression, l'assistant Windows du programme s'affiche au milieu,
 //! et à la fin l'app est dans le launcher. Aucun jargon : l'utilisateur
 //! ne voit ni Wine, ni Proton, ni préfixe. Échec => message honnête,
@@ -17,6 +17,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk::glib;
 
+use weft_core::macos::{dmg, MacosEngine, MacosRoot};
 use weft_core::windows::{WindowsEngine, WindowsRoot};
 
 const APP_ID: &str = "dev.weft.Installer";
@@ -28,7 +29,7 @@ enum Event {
 
 fn main() -> glib::ExitCode {
     let Some(file) = std::env::args().nth(1).map(PathBuf::from) else {
-        eprintln!("usage: weft-installer <fichier.exe|.msi>");
+        eprintln!("usage: weft-installer <fichier.exe|.msi|.dmg>");
         return glib::ExitCode::FAILURE;
     };
 
@@ -135,6 +136,19 @@ fn run_install(file: PathBuf, tx: mpsc::Sender<Event>) {
     let send = |e: Event| {
         let _ = tx.send(e);
     };
+
+    if dmg::is_dmg(&file) {
+        let result = MacosRoot::open_default()
+            .ok_or_else(|| "dossier utilisateur introuvable".to_owned())
+            .and_then(|root| {
+                MacosEngine::new(root)
+                    .install(&file, |m| send(Event::Progress(m.to_owned())))
+                    .map(|app| app.manifest.name)
+                    .map_err(|e| e.to_string())
+            });
+        send(Event::Done(result));
+        return;
+    }
 
     let Some(root) = WindowsRoot::open_default() else {
         send(Event::Done(Err("dossier utilisateur introuvable".into())));
