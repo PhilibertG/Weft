@@ -1,0 +1,54 @@
+# Copie la version de Darling épinglée par Weft dans une release du dépôt.
+# Darling ne garde ses nightlies que quelques jours ; sans cette copie, les
+# nouvelles installations de .dmg ne peuvent plus télécharger le moteur.
+#
+# À lancer à la main (Actions > darling-mirror > Run workflow) à chaque
+# changement de PINNED_DARLING, dans les jours qui suivent la nightly.
+name: darling-mirror
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write  # créer la release et y attacher les archives
+
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Télécharger et vérifier
+        run: |
+          set -euo pipefail
+          src=weft-core/src/macos/runtime.rs
+          version=$(sed -n 's/^pub const PINNED_DARLING: &str = "\(.*\)";$/\1/p' "$src")
+          base=$(grep -o 'https://objectstorage[^"]*' "$src")
+          test -n "$version" && test -n "$base"
+          mkdir out && cd out
+          for suffix in SHA256SUMS macho.tar.xz host-x86_64.tar.xz; do
+            file="darling-$version-$suffix"
+            curl -fsSL --retry 3 -o "$file" "$base/nightly%2F${version%%-*}%2F$file"
+          done
+          # Les sommes de Weft font foi, pas celles du serveur.
+          for file in *.tar.xz; do
+            sum=$(sha256sum "$file" | cut -d' ' -f1)
+            grep -q "\"$sum\"" "../$src" || { echo "somme inattendue : $file"; exit 1; }
+          done
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          commit=${VERSION#*-}
+          cat > notes.md <<EOF
+          Copie non modifiée du build nightly de [Darling](https://www.darlinghq.org/) utilisé par Weft pour les applications macOS. Ce n'est pas une version de Weft : Weft télécharge ces fichiers tout seul.
+
+          - Code source de ce build : https://github.com/darlinghq/darling/tree/$commit (à cloner avec ses sous-modules)
+          - Licence : GPLv3 ; licences des composants inclus dans les archives (share/licenses)
+          EOF
+          # Pre-release : ne remplace jamais « latest », la version de Weft.
+          gh release create "darling-$VERSION" out/* \
+            --prerelease --title "Moteur Darling $VERSION" --notes-file notes.md

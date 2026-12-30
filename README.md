@@ -228,11 +228,10 @@ Limites :
 - les `.dmg` qui contiennent un installeur `.pkg` ne sont pas pris en charge
 - PC x86-64 uniquement
 
-Darling ne conserve ses versions nightly que quelques jours. Pour chaque
-version épinglée (`PINNED_DARLING` dans `weft-core/src/macos/runtime.rs`), les
-archives `macho` et `host-x86_64` doivent être attachées à une release de ce
-dépôt portant le tag `darling-<version>`, marquée « pre-release » pour ne pas
-remplacer la dernière version de Weft.
+Darling ne conserve ses versions nightly que quelques jours : après chaque
+changement de `PINNED_DARLING` (`weft-core/src/macos/runtime.rs`), lancer le
+workflow **darling-mirror** (onglet Actions) pour en garder une copie dans les
+releases de ce dépôt.
 
 ## Configuration
 
