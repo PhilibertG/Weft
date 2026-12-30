@@ -21,6 +21,7 @@ pub fn launch_spec(spec: &LaunchSpec) -> io::Result<()> {
                 .ok_or_else(|| io::Error::other("HOME introuvable"))?;
             crate::windows::WindowsEngine::new(root).launch(slug)
         }
+        LaunchSpec::MacosApp(slug) => macos_engine()?.launch(slug),
         // Le client Steam gère tout (Proton compris). S'il ne tourne pas,
         // la commande le démarre puis lance le jeu. Ordre : client natif,
         // client Flatpak (pas de binaire `steam` sur le PATH dans ce cas),
@@ -61,6 +62,7 @@ pub fn uninstall(spec: &UninstallSpec) -> io::Result<()> {
                 .ok_or_else(|| io::Error::other("HOME introuvable"))?;
             crate::windows::prefix::AppStore::new(root).remove(slug)
         }
+        UninstallSpec::WeftMacos(slug) => macos_engine()?.remove(slug),
         // `flatpak uninstall -y` : détecte seul l'install (user/système) et
         // sollicite son agent polkit si besoin. On attend la fin pour
         // rapporter le résultat.
@@ -95,6 +97,12 @@ pub fn uninstall(spec: &UninstallSpec) -> io::Result<()> {
             }
         }
     }
+}
+
+fn macos_engine() -> io::Result<crate::macos::MacosEngine> {
+    crate::macos::MacosRoot::open_default()
+        .map(crate::macos::MacosEngine::new)
+        .ok_or_else(|| io::Error::other("HOME introuvable"))
 }
 
 fn flatpak_steam_installed() -> bool {

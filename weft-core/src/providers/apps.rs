@@ -113,6 +113,9 @@ impl Provider for AppProvider {
         if let Some(root) = crate::windows::WindowsRoot::open_default() {
             specs.push(WatchSpec { path: root.apps_dir(), recursive: false });
         }
+        if let Some(root) = crate::macos::MacosRoot::open_default() {
+            specs.push(WatchSpec { path: root.apps_dir(), recursive: false });
+        }
         specs
     }
 }
@@ -124,6 +127,9 @@ fn uninstall_spec(entry: &AppEntry) -> Option<UninstallSpec> {
     // aussi Source::Wine mais n'est pas des nôtres — on n'y touche pas).
     if let Some(slug) = entry.id.strip_prefix("weft-windows:") {
         return Some(UninstallSpec::WeftWindows(slug.to_owned()));
+    }
+    if let Some(slug) = entry.id.strip_prefix("weft-macos:") {
+        return Some(UninstallSpec::WeftMacos(slug.to_owned()));
     }
     // Steam : le client gère (dialogue), qu'on vienne d'un manifest ou d'un
     // raccourci .desktop — l'appid suffit.

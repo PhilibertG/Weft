@@ -7,14 +7,15 @@ set -e
 
 case "$1" in
     configure)
-        # Recharge le profil AppArmor posé dans /etc/apparmor.d/ (autorise
-        # les user namespaces du conteneur umu). Non fatal si AppArmor est
+        # Recharge les profils AppArmor posés dans /etc/apparmor.d/ (autorise
+        # les user namespaces du conteneur umu et de Darling). Non fatal si AppArmor est
         # absent ou désactivé sur cette machine.
         if command -v apparmor_parser >/dev/null 2>&1; then
             apparmor_parser -r -T -W /etc/apparmor.d/weft-umu 2>/dev/null || true
+            apparmor_parser -r -T -W /etc/apparmor.d/weft-darling 2>/dev/null || true
         fi
 
-        # Rend le handler .exe/.msi découvrable (le xdg-mime *default* par
+        # Rend le handler .exe/.msi/.dmg découvrable (le xdg-mime *default* par
         # utilisateur reste à l'assistant).
         if command -v update-desktop-database >/dev/null 2>&1; then
             update-desktop-database -q /usr/share/applications 2>/dev/null || true

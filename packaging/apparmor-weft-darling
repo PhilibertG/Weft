@@ -1,0 +1,14 @@
+# Profil AppArmor pour Darling, qui exécute les applications macOS (Weft).
+#
+# Même raison et même modèle que weft-umu : Ubuntu 23.10+ restreint les
+# user namespaces non privilégiés, dont Darling a besoin pour tourner sans
+# root. On les autorise pour ce binaire précis, rien d'autre.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile weft-darling @{HOME}/.local/share/weft/macos/runtimes/darling/*/bin/darling flags=(unconfined) {
+  userns,
+
+  include if exists <local/weft-darling>
+}

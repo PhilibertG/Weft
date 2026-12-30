@@ -1,6 +1,7 @@
 pub mod config;
 pub mod index;
 pub mod launch;
+pub mod macos;
 pub mod model;
 pub mod provider;
 pub mod providers;

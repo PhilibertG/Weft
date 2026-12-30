@@ -657,7 +657,7 @@ fn debug_list(query: &str) -> glib::ExitCode {
     let hits = registry.query(query);
     for hit in hits.iter().take(15) {
         let uninstall = match &hit.item.uninstall {
-            Some(UninstallSpec::WeftWindows(_)) => "  ⌦ weft",
+            Some(UninstallSpec::WeftWindows(_) | UninstallSpec::WeftMacos(_)) => "  ⌦ weft",
             Some(UninstallSpec::Flatpak(_)) => "  ⌦ flatpak",
             Some(UninstallSpec::Steam(_)) => "  ⌦ steam",
             None => "",
